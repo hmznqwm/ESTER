@@ -27,6 +27,49 @@
 
 ---
 
+## Alur Kerja & Flowchart
+
+```mermaid
+flowchart TD
+    A["Jalankan perintah: ester"] --> B["Tampil Banner & Dashboard ESTER (Tema Hijau)"]
+    B --> C{"Pilih Menu"}
+
+    C -->|"1. Login SIAKAD"| D["Input / Pakai Riwayat NIM & PIN"]
+    D --> E["Buka Browser Headless di Background"]
+    E --> F["Auto-Solve CAPTCHA (Canvas + sharp + ddddocr-node)"]
+    F --> G["Auto-deteksi Dashboard + Baca Nama & NIM"]
+    G --> H["Simpan Cookie Sesi (storageState) & Tutup Browser Headless"]
+    H --> C
+
+    C -->|"2. Atur Target / Preset / Jeda"| I["Simpan ke config.json"]
+    I --> C
+
+    C -->|"3. Mulai War KRS"| J{"Set Jam Mulai War?"}
+    J -->|"Ya"| K["Standby Countdown hingga HH:MM:SS WIB"]
+    J -->|"Langsung"| L["Buka Browser + Suntik Cookie Sesi (Langsung Login)"]
+    K --> L
+
+    L --> M["Buka Menu Pemrograman KRS & Modal Tambah"]
+    M --> N["Baca Tabel Matakuliah yang Diambil"]
+    N --> O{"Kode Sudah Diambil?"}
+    O -->|"Ya"| P["Skip Target"]
+    O -->|"Belum"| Q["Cari Kode + Kelas & Klik Tambah"]
+
+    Q --> R{"Cek Pop-up Toast Kanan Atas"}
+    R -->|"Hijau (Sukses)"| S["Beep 1x + Tandai Berhasil"]
+    R -->|"Merah (Penuh / Gagal)"| T["Coba Kelas Cadangan Berikutnya"]
+    T -->|"Masih Ada"| Q
+    T -->|"Habis"| U["Masuk Antrean Auto-Retry"]
+
+    S --> V{"Masih Ada Target / Retry?"}
+    P --> V
+    U --> V
+    V -->|"Ya (Delay + Backoff)"| M
+    V -->|"Selesai"| W["Beep 2x + Tampil Laporan & Simpan last-report.txt"]
+```
+
+---
+
 ## Fitur Utama
 
 - **Dashboard CLI Interaktif (Tema Hijau)**: Navigasi panah atas/bawah tanpa kedip (*in-place redraw*), menampilkan tanggal WIB, status login, Nama & NIM otomatis, jumlah target, dan konfigurasi jeda.
