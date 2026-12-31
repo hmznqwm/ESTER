@@ -86,6 +86,7 @@ function findInstalledBrowserPaths() {
           path.join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe'),
           path.join(progFiles86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
           path.join(progFiles, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+          path.join(localApp, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
           path.join(progFiles, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
           path.join(localApp, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
           path.join(localApp, 'Programs', 'Opera', 'opera.exe'),
@@ -99,7 +100,25 @@ function findInstalledBrowserPaths() {
           ]
         : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/brave-browser'];
 
-  return candidates.filter((p) => p && fs.existsSync(p));
+  if (process.platform === 'win32') {
+    for (const exe of ['msedge.exe', 'chrome.exe', 'brave.exe', 'opera.exe']) {
+      for (const hive of ['HKLM', 'HKCU']) {
+        try {
+          const out = execFileSync(
+            'reg',
+            ['query', `${hive}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${exe}`, '/ve'],
+            { encoding: 'utf8', timeout: 1500, stdio: ['ignore', 'pipe', 'ignore'] }
+          );
+          const m = out.match(/REG_(?:SZ|EXPAND_SZ)\s+(.+)/i);
+          if (m) candidates.push(m[1].trim().replace(/^"|"$/g, ''));
+        } catch {
+          // Ignore missing registry entry
+        }
+      }
+    }
+  }
+
+  return [...new Set(candidates)].filter((p) => p && fs.existsSync(p));
 }
 
 /**
