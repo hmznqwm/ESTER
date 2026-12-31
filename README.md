@@ -85,7 +85,7 @@ flowchart TD
 
 ### Prasyarat
 - **Node.js** v18+
-- **Microsoft Edge** atau **Google Chrome** terpasang di Windows
+- Browser berbasis Chromium (**Microsoft Edge**, **Google Chrome**, **Brave**, **Opera**, **Vivaldi**, atau jalankan `npx playwright install chromium` jika tidak ada)
 
 ### Langkah Pemasangan
 ```powershell

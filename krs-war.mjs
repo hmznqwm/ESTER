@@ -74,39 +74,75 @@ export async function sleepWithJitter(delayMs, jitterMs = 0) {
   return total;
 }
 
+function findInstalledBrowserPaths() {
+  const localApp = process.env.LOCALAPPDATA || '';
+  const progFiles = process.env.PROGRAMFILES || 'C:\\Program Files';
+  const progFiles86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          path.join(progFiles, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+          path.join(progFiles86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+          path.join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+          path.join(progFiles86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+          path.join(progFiles, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+          path.join(progFiles, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+          path.join(localApp, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+          path.join(localApp, 'Programs', 'Opera', 'opera.exe'),
+          path.join(localApp, 'Vivaldi', 'Application', 'vivaldi.exe')
+        ]
+      : process.platform === 'darwin'
+        ? [
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+            '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
+          ]
+        : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/brave-browser'];
+
+  return candidates.filter((p) => p && fs.existsSync(p));
+}
+
 /**
- * Launch a visible persistent browser profile so saved passwords/autofill persist across runs.
+ * Launch a persistent browser profile across Edge, Chrome, Brave, or bundled Chromium.
  */
 export async function launchBrowser(profileDir, { headless = false } = {}) {
+  const extraPaths = findInstalledBrowserPaths();
   if (profileDir) {
     fs.mkdirSync(profileDir, { recursive: true });
     const winArgs = headless ? [] : ['--window-size=480,440', '--window-position=820,40'];
-    for (const opts of [
-      { headless, viewport: { width: 460, height: 360 }, args: winArgs, channel: 'msedge' },
-      { headless, viewport: { width: 460, height: 360 }, args: winArgs, channel: 'chrome' },
-      { headless, viewport: { width: 460, height: 360 }, args: winArgs }
-    ]) {
+    const baseOpts = { headless, viewport: { width: 460, height: 360 }, args: winArgs };
+    const candidates = [
+      { ...baseOpts, channel: 'msedge' },
+      { ...baseOpts, channel: 'chrome' },
+      { ...baseOpts, channel: 'chromium' },
+      ...extraPaths.map((executablePath) => ({ ...baseOpts, executablePath })),
+      baseOpts
+    ];
+    for (const opts of candidates) {
       try {
         return await chromium.launchPersistentContext(profileDir, opts);
       } catch {
-        // Try next browser channel
+        // Try next browser channel or executable
       }
     }
-    throw new Error('Tidak bisa membuka Edge, Chrome, atau Chromium.');
+    throw new Error('Browser tidak ditemukan (Edge/Chrome/Brave/Chromium). Jalankan: npx playwright install chromium');
   }
 
-  for (const opts of [
+  const launchCandidates = [
     { headless },
     { headless, channel: 'msedge' },
-    { headless, channel: 'chrome' }
-  ]) {
+    { headless, channel: 'chrome' },
+    { headless, channel: 'chromium' },
+    ...extraPaths.map((executablePath) => ({ headless, executablePath }))
+  ];
+  for (const opts of launchCandidates) {
     try {
       return await chromium.launch(opts);
     } catch {
-      // Try next browser channel
+      // Try next browser channel or executable
     }
   }
-  throw new Error('Tidak bisa membuka Chromium, Edge, atau Chrome.');
+  throw new Error('Browser tidak ditemukan (Edge/Chrome/Brave/Chromium). Jalankan: npx playwright install chromium');
 }
 
 /**
@@ -1016,7 +1052,7 @@ async function main() {
       if (nimInput && pinInput) {
         console.log(`\n${C.green}[✓]${C.reset} Memakai riwayat login tersimpan (${nimInput}).`);
       } else {
-        nimInput = await askLine(`\n${C.green}NIM${C.reset} (kosongkan jika pakai autofill browser): `);
+        nimInput = await askLine(`\n${C.green}NIM${C.reset}: `);
         pinInput = nimInput ? await askSecret(`${C.green}PIN / Kode Akses${C.reset}: `) : '';
         if (nimInput && pinInput) {
           const saveAns = await askLine(`${C.green}Simpan NIM & PIN di .auth/credentials.json?${C.reset} (y/n): `);
