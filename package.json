@@ -1,0 +1,18 @@
+{
+  "name": "ester-krs",
+  "version": "1.0.0",
+  "description": "ESTER - Otomatisasi War KRS SIAKAD dengan Auto-OCR CAPTCHA",
+  "type": "module",
+  "bin": {
+    "ester": "./krs-war.mjs"
+  },
+  "scripts": {
+    "start": "node krs-war.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "ddddocr-node": "^2.3.0",
+    "playwright": "^1.52.0",
+    "sharp": "^0.35.6"
+  }
+}

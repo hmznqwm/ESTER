@@ -1,0 +1,12 @@
+{
+  "url": "https://siakad.uin-malang.ac.id",
+  "delayMs": 1500,
+  "jitterMs": 300,
+  "toastTimeoutMs": 5000,
+  "retryRounds": 3,
+  "targets": [],
+  "presets": {
+    "utama": []
+  },
+  "activePreset": "utama"
+}
